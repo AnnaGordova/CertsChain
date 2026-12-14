@@ -1,3 +1,5 @@
 # Заметки
 
-Адрес реестра (CertificateRegistry.sol) 0xaA0A5433D4CB7ECBEef480A5376557576B29df6A
+Адрес контракта реестра (CertificateRegistry.sol) 0xaa0a5433d4cb7ecbeef480a5376557576b29df6a
+Хэш контракта его деплоя
+0xaA0A5433D4CB7ECBEef480A5376557576B29df6A
