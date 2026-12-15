@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic[email]>=2.7
+pydantic-settings>=2.3
+pyjwt>=2.8
+python-dotenv>=1.0
+web3>=7.0
+eth-tester[py-evm]>=0.12.0b1
+py-solc-x>=2.0
