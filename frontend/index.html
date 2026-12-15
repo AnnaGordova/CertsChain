@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CertChain — вход</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar"><span class="brand">Cert<span>Chain</span></span></header>
+
+  <main class="login-wrap">
+    <div class="login-box">
+      <h1>Сертификаты онлайн-курсов</h1>
+      <p class="sub">Подлинность каждого сертификата подтверждена в блокчейне Ethereum</p>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-tab="student">Пользователь</button>
+          <button class="tab" data-tab="company">Представитель компании</button>
+        </div>
+
+        <div id="error" class="alert error hidden"></div>
+
+        <form id="student-login" data-panel="student">
+          <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="username"></div>
+          <div class="field"><label>Пароль</label><input name="password" type="password" required autocomplete="current-password"></div>
+          <button class="btn" style="width:100%">Войти</button>
+          <p class="switch">Нет аккаунта? <a href="#" id="to-register">Зарегистрироваться</a></p>
+        </form>
+
+        <form id="student-register" class="hidden">
+          <div class="field"><label>ФИО</label><input name="full_name" required placeholder="Иванов Иван Иванович"></div>
+          <div class="field">
+            <label>Email</label><input name="email" type="email" required>
+            <div class="hint">Укажите тот же email, что и при обучении — по нему находятся ваши сертификаты</div>
+          </div>
+          <div class="field"><label>Пароль</label><input name="password" type="password" minlength="6" required></div>
+          <button class="btn" style="width:100%">Зарегистрироваться</button>
+          <p class="switch"><a href="#" id="to-login">Уже есть аккаунт</a></p>
+        </form>
+
+        <form id="company-login" data-panel="company" class="hidden">
+          <div class="field"><label>Логин</label><input name="login" required autocomplete="username"></div>
+          <div class="field"><label>Пароль</label><input name="password" type="password" required autocomplete="current-password"></div>
+          <button class="btn" style="width:100%">Войти</button>
+        </form>
+      </div>
+
+      <p class="demo">
+        Демо: студент <b>ivanov@example.com</b> / student123 ·
+        компании <b>codecamp</b>, <b>linguapro</b>, <b>bizschool</b> / &lt;логин&gt;123
+      </p>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>
