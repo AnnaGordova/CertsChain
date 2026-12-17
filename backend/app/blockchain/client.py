@@ -1,6 +1,7 @@
 import json
 import logging
 import threading
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -8,6 +9,7 @@ from eth_account import Account
 from eth_account.signers.local import LocalAccount
 from web3 import Web3
 from web3.contract import Contract
+from web3.exceptions import Web3RPCError
 from web3.logs import DISCARD
 
 from ..companies import COMPANIES
@@ -35,7 +37,8 @@ class BlockchainClient:
         self.w3: Web3 | None = None
         self.registry: Contract | None = None
         self.companies: dict[str, CompanyChain] = {}
-        self._lock = threading.Lock() 
+        self._lock = threading.Lock()  
+        self._last_nonce: dict[str, int] = {}
 
     def start(self) -> None:
         if settings.blockchain_mode == "local":
@@ -65,10 +68,10 @@ class BlockchainClient:
         log.info("Блокчейн: %s, компаний подключено: %d", settings.rpc_url, len(self.companies))
 
     def _start_local(self) -> None:
-        from web3 import EthereumTesterProvider
+        from web3 import EthereumTesterProvider  
 
         self.w3 = Web3(EthereumTesterProvider())
-        funder = self.w3.eth.accounts[0]
+        funder = self.w3.eth.accounts[0] 
 
         def new_funded_account() -> LocalAccount:
             acc = Account.create()
@@ -90,18 +93,39 @@ class BlockchainClient:
         receipt = self._transact(account, factory.constructor(*args))
         return self.w3.eth.contract(address=receipt.contractAddress, abi=art["abi"])
 
-    def _transact(self, account: LocalAccount, fn):
-        """Собирает, подписывает и отправляет транзакцию; ждёт включения в блок."""
+    def _next_nonce(self, address: str) -> int:
+        from_chain = self.w3.eth.get_transaction_count(address, "pending")
+        nonce = max(from_chain, self._last_nonce.get(address, -1) + 1)
+        self._last_nonce[address] = nonce
+        return nonce
+
+    def _transact(self, account: LocalAccount, fn, attempts: int = 4):
         with self._lock:
-            tx = fn.build_transaction(
-                {
-                    "from": account.address,
-                    "nonce": self.w3.eth.get_transaction_count(account.address, "pending"),
-                    "chainId": self.w3.eth.chain_id,
-                }
-            )
-            signed = account.sign_transaction(tx)
-            tx_hash = self.w3.eth.send_raw_transaction(signed.raw_transaction)
+            gas = int(fn.estimate_gas({"from": account.address}) * 1.2)
+            for attempt in range(1, attempts + 1):
+                tx = fn.build_transaction(
+                    {
+                        "from": account.address,
+                        "nonce": self._next_nonce(account.address),
+                        "chainId": self.w3.eth.chain_id,
+                        "gas": gas,
+                    }
+                )
+                signed = account.sign_transaction(tx)
+                try:
+                    tx_hash = self.w3.eth.send_raw_transaction(signed.raw_transaction)
+                    break
+                except Web3RPCError as exc:
+                    msg = str(exc).lower()
+                    if "already known" in msg:  
+                        tx_hash = signed.hash
+                        break
+                    if attempt < attempts and ("underpriced" in msg or "nonce too low" in msg):
+                        log.warning("nonce %s занят (%s), повтор", tx["nonce"], exc)
+                        time.sleep(3)
+                        continue
+                    self._last_nonce.pop(account.address, None)
+                    raise
         receipt = self.w3.eth.wait_for_transaction_receipt(tx_hash, timeout=180)
         if receipt.status != 1:
             raise BlockchainError(f"Транзакция {tx_hash.to_0x_hex()} отклонена")
@@ -112,7 +136,6 @@ class BlockchainClient:
             raise BlockchainError(f"Контракт компании {code} не настроен (проверьте .env)")
         return self.companies[code]
 
-    # ---------------------------------------------------------------- методы
     def issue_certificate(self, company_code: str, cert_hash: str, student_hash: str,
                           course_name: str, field_args: list[Any]) -> tuple[int, str]:
         """Вызывает issueCertificate в контракте компании. Возвращает (номер в контракте, хэш транзакции)."""
@@ -124,7 +147,7 @@ class BlockchainClient:
             receipt = self._transact(company.account, fn)
         except BlockchainError:
             raise
-        except Exception as exc:
+        except Exception as exc:  
             raise BlockchainError(f"Ошибка отправки транзакции: {exc}") from exc
         events = company.contract.events.CertificateIssued().process_receipt(receipt, errors=DISCARD)
         if not events:
@@ -150,7 +173,7 @@ class BlockchainClient:
     def contract_address(self, company_code: str) -> str | None:
         c = self.companies.get(company_code)
         return c.contract.address if c else None
-
+    
     def tx_url(self, tx_hash: str) -> str | None:
         return None if settings.blockchain_mode == "local" else f"{settings.explorer_url}/tx/{tx_hash}"
 
