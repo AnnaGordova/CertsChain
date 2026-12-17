@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CertChain — выдача сертификата</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container" style="max-width:640px">
+    <div class="page-head">
+      <div>
+        <h1>Выдать сертификат</h1>
+        <p id="company-title"></p>
+      </div>
+      <a class="btn secondary" href="company.html">Отмена</a>
+    </div>
+
+    <form id="issue" class="card">
+      <div id="error" class="alert error hidden"></div>
+      <div id="progress" class="alert info hidden">
+        Транзакция отправлена в блокчейн, ждём подтверждения (в Sepolia это 10–30 секунд)…
+      </div>
+
+      <h3>Студент</h3>
+      <div class="field"><label>ФИО</label><input name="student_full_name" required placeholder="Фамилия Имя Отчество"></div>
+      <div class="field">
+        <label>Email</label><input name="student_email" type="email" required>
+        <div class="hint">По email студент найдёт сертификат в личном кабинете. В блокчейн попадает только хэш.</div>
+      </div>
+
+      <h3 style="margin-top:24px">Курс</h3>
+      <div class="field"><label>Название курса</label><input name="course_name" required></div>
+      <div id="company-fields"></div>
+
+      <button class="btn" id="submit" style="margin-top:8px">Выдать сертификат</button>
+    </form>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/issue.js"></script>
+</body>
+</html>
