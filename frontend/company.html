@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CertChain — сертификаты компании</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>Выданные сертификаты</h1>
+        <p id="counter"></p>
+      </div>
+      <a class="btn" href="issue.html">+ Выдать сертификат</a>
+    </div>
+
+    <form id="filters" class="card filters">
+      <div class="field"><label>Название курса</label><input name="course"></div>
+      <div class="field"><label>Фамилия студента</label><input name="last_name"></div>
+      <div class="field"><label>Выдан с</label><input name="date_from" type="date"></div>
+      <div class="field"><label>по</label><input name="date_to" type="date"></div>
+      <div class="actions">
+        <button class="btn">Найти</button>
+        <button class="btn secondary" type="reset">Сброс</button>
+      </div>
+    </form>
+
+    <div id="error" class="alert error hidden"></div>
+    <table>
+      <thead><tr><th>№</th><th>Студент</th><th>Курс</th><th>Дата выдачи</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/company.js"></script>
+</body>
+</html>

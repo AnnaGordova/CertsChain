@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CertChain — сертификат</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <div class="page-head no-print">
+      <a class="btn secondary" id="back">← К списку</a>
+      <button class="btn secondary" onclick="window.print()">Печать</button>
+    </div>
+
+    <div id="error" class="alert error hidden"></div>
+    <div id="loading" class="card empty">Загрузка и проверка в блокчейне…</div>
+
+    <div id="content" class="cert-layout hidden">
+      <section class="diploma" id="diploma"></section>
+      <section class="card chain" id="chain"></section>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/certificate.js"></script>
+</body>
+</html>
