@@ -2,22 +2,33 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+// интерфейс подключения контракта школы
+interface ISchoolContract {
+    function owner() external view returns (address);
+    function registry() external view returns (address);
+}
+
 contract CertificateRegistry {
     struct Record {
         address issuer;      // Адрес контракта компании выдавшей сертификат
-        uint256 localId;     // Номер сертификата внутр контракта компании
-        bytes32 studentHash; // email студента + секретная соль
-        uint64 issuedAt;     // Время запсии 
+        uint256 localId;     // Номер сертификата внутри контракта компании
+        bytes32 studentHash; // Хэш email студента с секретной солью
+        uint64 issuedAt;     // Время записи
     }
 
-    address public owner;                              // Админ 
+    struct School {
+        string name;          // название школы
+        address certContract; // подключннный контракт школы (0 ещё не подключен)
+    }
+
     uint256 public totalCertificates;                  // Кол-во сертификатов в реестре
-    mapping(address => string) public issuerName;      // Контракт компании -> название 
+    mapping(address => School) public schools;         // Кошелёк школы -> школа
+    mapping(address => string) public issuerName;      // Контракт компании -> название
 
     mapping(bytes32 => Record) private records;        // certHash -> запись
     mapping(bytes32 => bytes32[]) private studentCerts; // studentHash -> список certHash
 
-    event IssuerSet(address indexed issuer, string name);
+    event ContractLinked(address indexed school, address indexed certContract, string name);
     event CertificateRegistered(
         bytes32 indexed certHash,
         address indexed issuer,
@@ -25,21 +36,30 @@ contract CertificateRegistry {
         bytes32 indexed studentHash
     );
 
-    modifier onlyOwner() {
-        require(msg.sender == owner, "Registry: only owner");
-        _;
+    // кошельки и названия школ
+    constructor(address[] memory wallets, string[] memory names) {
+        require(wallets.length == names.length, "Registry: bad schools");
+        for (uint256 i = 0; i < wallets.length; i++) {
+            require(bytes(schools[wallets[i]].name).length == 0, "Registry: duplicate wallet");
+            schools[wallets[i]].name = names[i];
+        }
     }
 
-    constructor() {
-        owner = msg.sender;
+    // школа подключает свой контрактт
+
+    function linkContract(address certContract) external {
+        School storage s = schools[msg.sender];
+        require(bytes(s.name).length > 0, "Registry: not a school");
+        require(ISchoolContract(certContract).owner() == msg.sender, "Registry: not your contract");
+        require(ISchoolContract(certContract).registry() == address(this), "Registry: wrong registry");
+
+        if (s.certContract != address(0)) issuerName[s.certContract] = ""; // старый контракт больше не выдаёт
+        s.certContract = certContract;
+        issuerName[certContract] = s.name;
+        emit ContractLinked(msg.sender, certContract, s.name);
     }
 
-    function setIssuer(address issuer, string calldata name) external onlyOwner {
-        issuerName[issuer] = name;
-        emit IssuerSet(issuer, name);
-    }
-
-    // Регистрауия сертификата. Вызывается только контрактами компаний
+    // регистрация сертификата школами
     function register(bytes32 certHash, bytes32 studentHash, uint256 localId) external {
         require(bytes(issuerName[msg.sender]).length > 0, "Registry: issuer not allowed");
         require(certHash != bytes32(0), "Registry: empty hash");
