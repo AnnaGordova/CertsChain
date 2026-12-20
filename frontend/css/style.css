@@ -135,6 +135,11 @@ tbody tr:hover { background: #f6f8fe; }
 .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.status { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+.status.issued { background: var(--ok-bg); color: var(--ok); }
+.status.pending, .badge.warn { background: #fff4dc; color: #9a6a00; }
+.actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
+
 @media print {
   .topbar, .no-print, .chain { display: none !important; }
   body { background: #fff; }

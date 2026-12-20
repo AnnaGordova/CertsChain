@@ -21,7 +21,7 @@
     <form id="issue" class="card">
       <div id="error" class="alert error hidden"></div>
       <div id="progress" class="alert info hidden">
-        Транзакция отправлена в блокчейн, ждём подтверждения…
+        Транзакция подписана и отправлена в блокчейн, ждём подтверждения
       </div>
 
       <h3>Студент</h3>
@@ -35,11 +35,12 @@
       <div class="field"><label>Название курса</label><input name="course_name" required></div>
       <div id="company-fields"></div>
 
-      <button class="btn" id="submit" style="margin-top:8px">Выдать сертификат</button>
+      <button class="btn" id="submit" style="margin-top:8px">Подписать и выдать</button>
     </form>
   </main>
 
   <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
   <script src="js/issue.js"></script>
 </body>
 </html>

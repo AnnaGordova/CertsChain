@@ -47,15 +47,22 @@ form.onsubmit = async (e) => {
   };
 
   submitBtn.disabled = true;
-  submitBtn.innerHTML = `<span class="spinner"></span> Запись в блокчейн…`;
-  progress.classList.remove("hidden");
+  submitBtn.innerHTML = `<span class="spinner"></span> Подпишите транзакцию в MetaMask…`;
+  let certId = null;
   try {
-    const cert = await api("/api/company/certificates", { method: "POST", body });
-    location.href = "certificate.html?id=" + cert.id;
+    await Wallet.ensure(schema.chain_id, schema.wallet);
+    const prepared = await api("/api/company/certificates", { method: "POST", body });
+    certId = prepared.certificate_id;
+    const txHash = await Wallet.send(prepared.tx);
+    submitBtn.innerHTML = `<span class="spinner"></span> Ждём включения в блок…`;
+    progress.classList.remove("hidden");
+    await api(`/api/company/certificates/${certId}/confirm`, { method: "POST", body: { tx_hash: txHash } });
+    location.href = "certificate.html?id=" + certId;
   } catch (err) {
     showError(errorBox, err);
+    if (certId) errorBox.innerHTML += ` <a href="certificate.html?id=${certId}">Открыть черновик</a>`;
     submitBtn.disabled = false;
-    submitBtn.textContent = "Выдать сертификат";
+    submitBtn.textContent = "Подписать и выдать";
     progress.classList.add("hidden");
   }
 };
