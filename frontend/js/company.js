@@ -18,8 +18,9 @@ async function load() {
             <td>${esc(c.student_full_name)}</td>
             <td>${esc(c.course_name)}</td>
             <td>${fmtDate(c.issued_at)}</td>
+            <td>${c.status === "issued" ? `<span class="status issued">Выдан</span>` : `<span class="status pending">Не подписан</span>`}</td>
           </tr>`).join("")
-      : `<tr><td colspan="4" class="empty">Сертификатов не найдено</td></tr>`;
+      : `<tr><td colspan="5" class="empty">Сертификатов не найдено</td></tr>`;
   } catch (err) {
     showError(errorBox, err);
   }

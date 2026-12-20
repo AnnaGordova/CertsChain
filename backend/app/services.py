@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -8,8 +9,8 @@ from .blockchain import chain
 from .blockchain.client import to_bytes32
 from .blockchain.hashing import certificate_hash, new_salt, personal_field_hash, student_hash
 from .companies import COMPANIES, Company, get_company, validate_fields
-from .models import Certificate, CompanyRep, iso_utc, utcnow
-from .schemas import (BlockchainInfo, CertificateDetail, CertificateShort, IssueRequest, LabeledValue,
+from .models import ISSUED, PENDING, Certificate, CompanyRep, iso_utc, utcnow
+from .schemas import (BlockchainInfo, CertificateDetail, CertificateShort, IssueRequest, LabeledValue, TxRequest,
                       VerificationCheck)
 
 
@@ -22,7 +23,7 @@ def _chain_args(company: Company, fields: dict[str, Any], salt: str) -> list[Any
     return args
 
 
-def issue_certificate(db: Session, rep: CompanyRep, req: IssueRequest) -> Certificate:
+def prepare_issue(db: Session, rep: CompanyRep, req: IssueRequest) -> Certificate:
     company = get_company(rep.company_code)
     fields = validate_fields(company, req.fields)
     full_name = " ".join(req.student_full_name.split())
@@ -35,12 +36,10 @@ def issue_certificate(db: Session, rep: CompanyRep, req: IssueRequest) -> Certif
     c_hash = certificate_hash(company_code=company.code, student_full_name=full_name, student_email=email,
                               course_name=course, fields=fields, issued_at=iso_utc(issued_at), salt=salt)
 
-    onchain_id, tx_hash = chain.issue_certificate(company.code, c_hash, s_hash, course,
-                                                  _chain_args(company, fields, salt))
     cert = Certificate(
-        company_code=company.code, onchain_id=onchain_id,
+        company_code=company.code, status=PENDING,
         student_full_name=full_name, student_email=email, student_hash=s_hash,
-        course_name=course, fields=fields, salt=salt, cert_hash=c_hash, tx_hash=tx_hash,
+        course_name=course, fields=fields, salt=salt, cert_hash=c_hash,
         issued_at=issued_at, issued_by=rep.id,
         search_course=course.lower(), search_last_name=full_name.split()[0].lower(),
     )
@@ -49,10 +48,31 @@ def issue_certificate(db: Session, rep: CompanyRep, req: IssueRequest) -> Certif
     return cert
 
 
+def issue_tx(cert: Certificate) -> TxRequest:
+    if cert.status != PENDING:
+        raise HTTPException(409, "Сертификат уже записан в блокчейн")
+    company = get_company(cert.company_code)
+    return TxRequest(**chain.issue_tx(company.code, cert.cert_hash, cert.student_hash, cert.course_name,
+                                      _chain_args(company, cert.fields, cert.salt)))
+
+
+def confirm_issue(db: Session, cert: Certificate, tx_hash: str) -> Certificate:
+    if cert.status != PENDING:
+        raise HTTPException(409, "Сертификат уже подтверждён")
+    cert.onchain_id = chain.find_issued(cert.company_code, tx_hash, cert.cert_hash)
+    cert.tx_hash = tx_hash
+    cert.status = ISSUED
+    db.commit()
+    return cert
+
+
 def search_certificates(db: Session, *, student_hash_value: str | None = None, company_code: str | None = None,
                         course: str | None = None, last_name: str | None = None,
-                        date_from: date | None = None, date_to: date | None = None) -> list[Certificate]:
+                        date_from: date | None = None, date_to: date | None = None,
+                        only_issued: bool = False) -> list[Certificate]:
     q = select(Certificate)
+    if only_issued:
+        q = q.where(Certificate.status == ISSUED)
     if student_hash_value:
         q = q.where(Certificate.student_hash == student_hash_value)
     if company_code:
@@ -70,7 +90,7 @@ def search_certificates(db: Session, *, student_hash_value: str | None = None, c
 
 def to_short(cert: Certificate) -> CertificateShort:
     return CertificateShort(
-        id=cert.id, company_code=cert.company_code, company_title=COMPANIES[cert.company_code].title,
+        id=cert.id, status=cert.status, company_code=cert.company_code, company_title=COMPANIES[cert.company_code].title,
         course_name=cert.course_name, student_full_name=cert.student_full_name, issued_at=cert.issued_at,
     )
 
@@ -96,6 +116,11 @@ def _verify(cert: Certificate, company: Company) -> BlockchainInfo:
                                   student_email=cert.student_email, course_name=cert.course_name,
                                   fields=cert.fields, issued_at=iso_utc(cert.issued_at), salt=cert.salt)
     checks.append(VerificationCheck(name="Данные сертификата соответствуют хэшу", ok=recomputed == cert.cert_hash))
+
+    if cert.status == PENDING:
+        info.checks = checks
+        info.error = "Сертификат ещё не подписан школой и не записан в блокчейн"
+        return info
 
     try:
         reg = chain.registry_verify(cert.cert_hash)

@@ -1,0 +1,25 @@
+# шпаргалка для глупых млщиков
+# docker compose up -d запустить
+# docker compose down остановить (данные сохраняются)
+# docker compose down -v остановить и удалить все данные
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: certchain-db
+    environment:
+      POSTGRES_USER: certchain
+      POSTGRES_PASSWORD: certchain
+      POSTGRES_DB: certchain
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certchain"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

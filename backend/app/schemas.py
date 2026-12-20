@@ -33,8 +33,25 @@ class IssueRequest(BaseModel):
     fields: dict[str, Any] = Field(default_factory=dict, description="Параметры формы компании")
 
 
+class TxRequest(BaseModel):
+    to: str
+    data: str
+    from_wallet: str  
+    chain_id: int
+
+
+class IssuePrepared(BaseModel):
+    certificate_id: int
+    tx: TxRequest
+
+
+class TxHash(BaseModel):
+    tx_hash: str = Field(pattern=r"^0x[0-9a-fA-F]{64}$")
+
+
 class CertificateShort(BaseModel):
     id: int
+    status: str  
     company_code: str
     company_title: str
     course_name: str
@@ -58,11 +75,11 @@ class BlockchainInfo(BaseModel):
     checks: list[VerificationCheck] = []
     cert_hash: str
     student_hash: str
-    tx_hash: str
+    tx_hash: str | None = None
     tx_url: str | None = None
     contract_address: str | None = None
     contract_url: str | None = None
-    onchain_id: int
+    onchain_id: int | None = None
     onchain_issued_at: datetime | None = None
     onchain_data: list[LabeledValue] = []
 
