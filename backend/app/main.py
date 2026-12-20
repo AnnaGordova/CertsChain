@@ -4,12 +4,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import delete
 
 from .blockchain import BlockchainError, chain
 from .config import settings
 from .database import Base, SessionLocal, engine
-from .models import Certificate
 from .routers import auth, company, student
 from .seed import seed
 
@@ -21,10 +19,8 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         seed(db)
-        if settings.blockchain_mode == "local":
-            db.execute(delete(Certificate))
-            db.commit()
-    chain.start()
+    if chain.w3 is None:
+        chain.start()
     yield
 
 
@@ -38,7 +34,7 @@ async def blockchain_error_handler(request: Request, exc: BlockchainError):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "blockchain_mode": settings.blockchain_mode}
+    return {"status": "ok", "chain_id": settings.chain_id}
 
 
 app.include_router(auth.router)

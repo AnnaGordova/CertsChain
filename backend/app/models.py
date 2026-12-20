@@ -34,13 +34,19 @@ class CompanyRep(Base):
     company_code: Mapped[str] = mapped_column(String(32))
 
 
+# статусы сертификатов
+PENDING = "pending"  #  ждет подписи в метамаск
+ISSUED = "issued"    # записан в блокчейн
+
+
 class Certificate(Base):
 
     __tablename__ = "certificates"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     company_code: Mapped[str] = mapped_column(String(32), index=True)
-    onchain_id: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default=PENDING, index=True)
+    onchain_id: Mapped[int | None] = mapped_column(Integer, nullable=True) 
 
     student_full_name: Mapped[str] = mapped_column(String(255))
     student_email: Mapped[str] = mapped_column(String(255))
@@ -50,7 +56,7 @@ class Certificate(Base):
 
     salt: Mapped[str] = mapped_column(String(64))
     cert_hash: Mapped[str] = mapped_column(String(66), unique=True)
-    tx_hash: Mapped[str] = mapped_column(String(66))
+    tx_hash: Mapped[str | None] = mapped_column(String(66), nullable=True)
     issued_at: Mapped[datetime] = mapped_column(DateTime, index=True)
     issued_by: Mapped[int] = mapped_column(ForeignKey("company_reps.id"))
 
